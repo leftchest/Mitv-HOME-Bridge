@@ -98,16 +98,23 @@ adb shell cmd package resolve-activity --brief \
 
 ## 恢复
 
-先把系统 HOME 切回原桌面，再卸载中间件：
+不要在中间件仍持有 HOME 时直接卸载。先准备一个可用桌面，并查询它的 HOME 组件：
 
 ```sh
-adb shell cmd package set-home-activity --user 0 \
-  com.mitv.tvhome/.MainActivity
+adb shell cmd package query-activities --brief \
+  -a android.intent.action.MAIN \
+  -c android.intent.category.HOME \
+  --user 0
+```
 
+把系统 HOME 切回目标桌面，再卸载中间件：
+
+```sh
+adb shell cmd package set-home-activity --user 0 <包名>/<Activity>
 adb uninstall com.ts.launcher
 ```
 
-不同固件的原厂桌面组件可能不同，执行前先用 `cmd package resolve-activity` 查询。不要通过禁用 `com.xiaomi.mitv.settings` 来强行进入第三方桌面。
+如果准备恢复原厂桌面，先确认它已启用，并在查询结果中找到正确组件。不同固件的组件名可能不同，不要猜测。不要通过禁用 `com.xiaomi.mitv.settings` 来强行进入第三方桌面。
 
 ## 测试记录
 
