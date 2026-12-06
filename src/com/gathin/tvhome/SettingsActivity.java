@@ -1,7 +1,6 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -15,6 +14,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,23 +23,52 @@ public final class SettingsActivity extends Activity {
     static final String EXTRA_RECOVERY = "recovery";
 
     private Target current;
-    private List<Target> targets;
+    private List<Target> desktopTargets;
+    private List<Target> otherTargets;
+    private boolean showingOtherTargets;
+    private boolean recovery;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        recovery = getIntent().getBooleanExtra(EXTRA_RECOVERY, false);
         current = TargetStore.load(this);
-        targets = TargetResolver.available(this);
-        setContentView(buildContent(getIntent().getBooleanExtra(EXTRA_RECOVERY, false)));
+        desktopTargets = new ArrayList<>();
+        otherTargets = new ArrayList<>();
+        for (Target target : TargetResolver.available(this)) {
+            if (Target.HOME.equals(target.category)) {
+                desktopTargets.add(target);
+            } else {
+                otherTargets.add(target);
+            }
+        }
+        render();
     }
 
-    private View buildContent(boolean recovery) {
+    @Override
+    public void onBackPressed() {
+        if (showingOtherTargets) {
+            showingOtherTargets = false;
+            render();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void render() {
+        setContentView(buildContent());
+    }
+
+    private View buildContent() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(16, 18, 20));
         root.setPadding(dp(48), dp(32), dp(48), dp(24));
 
-        TextView title = text(recovery ? "目标桌面不可用" : "选择桌面", 30, Color.WHITE);
+        String titleText = showingOtherTargets
+                ? "选择其他应用"
+                : recovery ? "目标桌面不可用" : "选择桌面";
+        TextView title = text(titleText, 30, Color.WHITE);
         root.addView(title, matchWrap());
 
         TextView selected = text(current == null
@@ -50,7 +79,9 @@ public final class SettingsActivity extends Activity {
         selectedParams.topMargin = dp(10);
         root.addView(selected, selectedParams);
 
-        if (targets.isEmpty()) {
+        List<Target> pageTargets = showingOtherTargets ? otherTargets : desktopTargets;
+        boolean hasMore = !showingOtherTargets && !otherTargets.isEmpty();
+        if (pageTargets.isEmpty() && !hasMore) {
             TextView empty = text("未找到可启动应用", 20, Color.rgb(220, 224, 230));
             empty.setGravity(android.view.Gravity.CENTER);
             LinearLayout.LayoutParams emptyParams =
@@ -62,12 +93,17 @@ public final class SettingsActivity extends Activity {
             list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
             list.setSelector(new ColorDrawable(Color.rgb(31, 111, 70)));
             list.setCacheColorHint(Color.TRANSPARENT);
-            TargetAdapter adapter = new TargetAdapter();
+            TargetAdapter adapter = new TargetAdapter(pageTargets, hasMore);
             list.setAdapter(adapter);
             list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override
                 public void onItemClick(AdapterView<?> parent, View view,
                         int position, long id) {
+                    if (adapter.isMore(position)) {
+                        showingOtherTargets = true;
+                        render();
+                        return;
+                    }
                     choose((Target) parent.getItemAtPosition(position));
                 }
             });
@@ -82,7 +118,12 @@ public final class SettingsActivity extends Activity {
             list.requestFocus();
         }
 
-        TextView hint = text("选择后立即进入；以后按 HOME 仍进入该桌面。", 14,
+        String hintText = showingOtherTargets
+                ? "按返回键回到桌面列表。"
+                : hasMore
+                        ? "选择后立即进入；更多应用可查看电视应用和普通应用。"
+                        : "选择后立即进入；以后按 HOME 仍进入该桌面。";
+        TextView hint = text(hintText, 14,
                 Color.rgb(150, 157, 166));
         LinearLayout.LayoutParams hintParams = matchWrap();
         hintParams.topMargin = dp(16);
@@ -101,9 +142,13 @@ public final class SettingsActivity extends Activity {
 
     private final class TargetAdapter extends BaseAdapter {
         private final Map<String, Integer> packageCounts = new HashMap<>();
+        private final List<Target> targets;
+        private final boolean hasMore;
         private final int selectedPosition;
 
-        TargetAdapter() {
+        TargetAdapter(List<Target> targets, boolean hasMore) {
+            this.targets = targets;
+            this.hasMore = hasMore;
             for (Target target : targets) {
                 Integer count = packageCounts.get(target.packageName);
                 packageCounts.put(target.packageName, count == null ? 1 : count + 1);
@@ -122,12 +167,12 @@ public final class SettingsActivity extends Activity {
 
         @Override
         public int getCount() {
-            return targets.size();
+            return targets.size() + (hasMore ? 1 : 0);
         }
 
         @Override
         public Target getItem(int position) {
-            return targets.get(position);
+            return position < targets.size() ? targets.get(position) : null;
         }
 
         @Override
@@ -149,6 +194,12 @@ public final class SettingsActivity extends Activity {
                 row.setTextColor(Color.WHITE);
                 row.setFocusable(false);
             }
+            if (isMore(position)) {
+                row.setTextColor(Color.rgb(150, 210, 174));
+                row.setText("更多应用");
+                return row;
+            }
+            row.setTextColor(Color.WHITE);
             Target target = getItem(position);
             Integer count = packageCounts.get(target.packageName);
             StringBuilder label = new StringBuilder();
@@ -161,6 +212,10 @@ public final class SettingsActivity extends Activity {
             }
             row.setText(label.toString());
             return row;
+        }
+
+        private boolean isMore(int position) {
+            return hasMore && position == targets.size();
         }
     }
 

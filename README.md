@@ -7,6 +7,7 @@
 ## 功能
 
 - 从已安装应用中选择 HOME、电视应用或普通应用入口。
+- 设置页首层只列桌面，电视应用和普通应用收在“更多应用”二级页。
 - 首次没有配置时，自动尝试 Quiet TV 的 `home.quiet.tv.HomeActivity`。
 - 配置保存在设备保护存储中，重启后继续使用。
 - 已选入口不可用时尝试同包内的可启动入口；仍不可用时打开选择页，避免直接黑屏。
@@ -45,8 +46,8 @@ ANDROID_HOME=/path/to/android-sdk ./build.sh
 
 | 参数 | 默认值 |
 | --- | --- |
-| `VERSION_CODE` | `3` |
-| `VERSION_NAME` | `1.1.1` |
+| `VERSION_CODE` | `4` |
+| `VERSION_NAME` | `1.2.0` |
 | `BUILD_TOOLS` | `$ANDROID_HOME/build-tools` 中最新的版本 |
 | `PLATFORM` | `$ANDROID_HOME/platforms` 中最新的版本 |
 
@@ -75,7 +76,7 @@ KEY_PASS='your-key-password' \
 
 ```sh
 adb connect 192.168.10.22:5555
-adb install -r out/Mitv_HOME_Bridge_1.1.1-3_release.apk
+adb install -r out/Mitv_HOME_Bridge_1.2.0-4_release.apk
 ```
 
 设置为系统 HOME：
