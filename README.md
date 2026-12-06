@@ -112,6 +112,19 @@ adb shell cmd package query-activities --brief \
 ```sh
 adb shell cmd package set-home-activity --user 0 <包名>/<Activity>
 adb uninstall com.ts.launcher
+
+例如：切换到 Quiet TV
+
+adb shell cmd package set-home-activity --user 0 \
+  home.quiet.tv/home.quiet.tv.HomeActivity
+
+确认系统实际解析到 Quiet TV：
+
+adb shell cmd package resolve-activity --brief \
+  -a android.intent.action.MAIN \
+  -c android.intent.category.HOME \
+  --user 0
+
 ```
 
 如果准备恢复原厂桌面，先确认它已启用，并在查询结果中找到正确组件。不同固件的组件名可能不同，不要猜测。不要通过禁用 `com.xiaomi.mitv.settings` 来强行进入第三方桌面。
